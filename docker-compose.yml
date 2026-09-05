@@ -1,0 +1,26 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: c216-backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://c216:c216@db:5432/c216
+    depends_on:
+      - db
+
+  db:
+    image: postgres:15
+    container_name: c216-db
+    environment:
+      POSTGRES_DB: c216
+      POSTGRES_USER: c216
+      POSTGRES_PASSWORD: c216
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
