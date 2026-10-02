@@ -2,12 +2,13 @@ PYTHON = python
 POETRY = poetry
 COMPOSE = docker compose
 
-.PHONY: help install test build up down ps logs clean
+.PHONY: help install test test-verbose build up down ps logs clean
 
 help:
 	@echo "Comandos disponíveis:"
 	@echo "  make install  - Instala as dependências"
 	@echo "  make test     - Executa os testes"
+	@echo "  make test-verbose - Executa os testes em modo detalhado"
 	@echo "  make build    - Constrói as imagens Docker"
 	@echo "  make up       - Sobe os serviços com Docker Compose"
 	@echo "  make down     - Para os serviços do Docker Compose"
@@ -20,6 +21,9 @@ install:
 
 test:
 	cd backend && $(POETRY) run pytest
+
+test-verbose:
+	cd backend && $(POETRY) run pytest -v
 
 build:
 	$(COMPOSE) build
