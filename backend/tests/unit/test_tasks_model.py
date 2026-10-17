@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from models.task import TaskCreate, TaskPatch, TaskUpdate
+from app.schemas.task import TaskCreate, TaskPatch, TaskUpdate
 
 
 def test_task_create_accepts_valid_data():
