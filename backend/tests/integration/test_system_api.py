@@ -8,7 +8,7 @@ import pytest
         ("/health", {"status": "ok"}),
     ],
 )
-def test_get_endpoints_return_expected_response(client, path, expected_json):
+def test_system_endpoints_return_expected_response(client, path, expected_json):
     response = client.get(path)
 
     assert response.status_code == 200
