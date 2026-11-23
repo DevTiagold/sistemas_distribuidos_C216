@@ -1,29 +1,33 @@
-PYTHON = python
-POETRY = poetry
-COMPOSE = docker compose
+POETRY ?= poetry
+COMPOSE ?= docker compose
+TEST_COMPOSE = $(COMPOSE) -f docker-compose.test.yml
 
-.PHONY: help install test test-verbose build up down ps logs clean
+.PHONY: help install format format-check lint test test-unit test-verbose build up up-build down ps logs clean migrate migration migration-current migration-history
 
 help:
-	@echo "Comandos disponíveis:"
-	@echo "  make install  - Instala as dependências"
-	@echo "  make test     - Executa os testes"
-	@echo "  make test-verbose - Executa os testes em modo detalhado"
-	@echo "  make build    - Constrói as imagens Docker"
-	@echo "  make up       - Sobe os serviços com Docker Compose"
-	@echo "  make down     - Para os serviços do Docker Compose"
-	@echo "  make ps       - Mostra o status dos serviços"
-	@echo "  make logs     - Exibe os logs dos serviços"
-	@echo "  make clean    - Remove containers e volumes"
+	@echo "install format format-check lint test test-unit test-verbose"
+	@echo "build up up-build down ps logs clean"
+	@echo "migrate migration MESSAGE=descricao migration-current migration-history"
 
 install:
 	cd backend && $(POETRY) install --no-root
 
-test:
-	cd backend && $(POETRY) run pytest
+format:
+	cd backend && $(POETRY) run ruff format .
 
-test-verbose:
-	cd backend && $(POETRY) run pytest -v
+format-check:
+	cd backend && $(POETRY) run ruff format --check .
+
+lint:
+	cd backend && $(POETRY) run ruff check .
+
+test:
+	$(TEST_COMPOSE) up --build --abort-on-container-exit --exit-code-from tests
+
+test-verbose: test
+
+test-unit:
+	cd backend && $(POETRY) run pytest tests/unit -v
 
 build:
 	$(COMPOSE) build
@@ -31,14 +35,29 @@ build:
 up:
 	$(COMPOSE) up -d
 
+up-build:
+	$(COMPOSE) up --build -d
+
 down:
 	$(COMPOSE) down
 
 ps:
-	$(COMPOSE) ps
+	$(COMPOSE) ps -a
 
 logs:
 	$(COMPOSE) logs
 
-clean:
-	$(COMPOSE) down -v
+# Limpeza preserva volumes e dados.
+clean: down
+
+migrate:
+	$(COMPOSE) run --rm migrate
+
+migration:
+	$(COMPOSE) run --rm --volume "$(CURDIR)/backend/alembic:/app/alembic" migrate alembic revision --autogenerate -m "$(MESSAGE)"
+
+migration-current:
+	$(COMPOSE) run --rm migrate alembic current
+
+migration-history:
+	$(COMPOSE) run --rm migrate alembic history

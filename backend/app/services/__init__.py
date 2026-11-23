@@ -1,0 +1,1 @@
+"""Operacoes da aplicacao."""

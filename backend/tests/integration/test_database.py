@@ -1,0 +1,59 @@
+import pytest
+from sqlalchemy import inspect, select, text
+from sqlalchemy.orm import Session
+
+from alembic import command
+from app.models.task import Task
+from app.repositories.task_repository import TaskRepository
+from app.schemas.task import TaskCreate
+from app.services.task_service import TaskService
+from tests.database import alembic_config, migrate_test_database
+
+pytestmark = pytest.mark.integration
+
+
+def test_migration_installs_expected_schema_and_can_run_again(test_engine):
+    migrate_test_database(test_engine)
+    inspector = inspect(test_engine)
+    columns = {column["name"]: column for column in inspector.get_columns("tasks")}
+    assert set(columns) == {"id", "title", "description", "completed"}
+    assert columns["id"]["nullable"] is False
+    assert columns["title"]["nullable"] is False
+    assert columns["description"]["nullable"] is True
+    assert columns["completed"]["nullable"] is False
+    assert "false" in columns["completed"]["default"]
+
+    with test_engine.connect() as connection:
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0001"
+        config = alembic_config()
+        config.attributes["connection"] = connection
+        command.check(config)
+
+
+def test_task_persists_between_independent_sessions(db_connection):
+    with Session(
+        bind=db_connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+    ) as first:
+        created = TaskService(TaskRepository(first)).create(TaskCreate(title="Persistir"))
+        task_id = created.id
+
+    with Session(bind=db_connection, join_transaction_mode="create_savepoint") as second:
+        saved = second.get(Task, task_id)
+        assert saved is not None
+        assert saved.title == "Persistir"
+        assert saved.completed is False
+
+
+@pytest.mark.parametrize("iteration", [1, 2])
+def test_each_test_starts_without_previous_records(db_session, iteration):
+    assert list(db_session.scalars(select(Task))) == []
+    TaskService(TaskRepository(db_session)).create(TaskCreate(title=f"Isolada {iteration}"))
+    assert len(list(db_session.scalars(select(Task)))) == 1
+
+
+def test_database_default_completed_is_false(db_session):
+    row = db_session.execute(
+        text("INSERT INTO tasks (title) VALUES (:title) RETURNING completed"),
+        {"title": "Default do PostgreSQL"},
+    ).one()
+    assert row.completed is False
