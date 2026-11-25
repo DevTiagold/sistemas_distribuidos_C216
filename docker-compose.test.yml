@@ -1,0 +1,28 @@
+name: c216-pratica5-tests
+
+services:
+  db-test:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: c216_test
+      POSTGRES_USER: c216_test
+      # Credencial ficticia usada somente neste PostgreSQL efemero e sem porta publicada.
+      POSTGRES_PASSWORD: test-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U c216_test -d c216_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tests:
+    build:
+      context: ./backend
+      target: test
+    environment:
+      TEST_DATABASE_URL: postgresql+psycopg://c216_test:test-only@db-test:5432/c216_test
+    depends_on:
+      db-test:
+        condition: service_healthy
+    command: ["sh", "-c", "python -m tests.database && pytest -v"]

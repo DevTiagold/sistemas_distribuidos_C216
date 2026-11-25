@@ -1,103 +1,216 @@
-# sistemas_distribuidos_C216
+# C216 — Prática 5: persistência de tarefas
 
-Repositorio para entregas da disciplina de C216 L1.
+API FastAPI com PostgreSQL 15, SQLAlchemy 2.x, psycopg 3 e Alembic. A API da Prática 4 foi preservada, substituindo o dicionário em memória por persistência relacional.
+
+## Arquitetura
+
+```text
+backend/
+├── app/
+│   ├── main.py
+│   ├── api/
+│   │   ├── dependencies.py
+│   │   └── routes/{system,tasks}.py
+│   ├── schemas/task.py
+│   ├── services/task_service.py
+│   ├── repositories/task_repository.py
+│   ├── models/task.py
+│   ├── database/{base,session}.py
+│   └── core/{config,exceptions}.py
+├── alembic/
+│   ├── env.py
+│   └── versions/0001_create_tasks.py
+├── alembic.ini
+└── tests/
+    ├── database.py
+    ├── unit/
+    └── integration/
+```
+
+Fluxo: router → service → repository → sessão SQLAlchemy → PostgreSQL.
+
+Routers tratam HTTP e validação. Services coordenam operações, commit e rollback. Repositories consultam e alteram entidades sem fazer commit. Cada requisição recebe uma sessão, fechada ao final. Schemas Pydantic e modelos ORM são separados. A importação da aplicação não abre conexão com banco.
 
 ## Requisitos
 
-- Python 3.12
-- Poetry
-- Docker e Docker Compose, quando for executar os servicos com containers
+- Python 3.12 para reproduzir Docker e CI; o projeto aceita Python `^3.12`.
+- Poetry 2.4.3.
+- Docker com Compose v2.
+- Make, opcional: os comandos equivalentes são descritos abaixo.
 
-## Instalacao
+## Ambiente
+
+Na raiz, copie `.env.example` para `.env` e substitua os placeholders por valores locais. No PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+`.env` é ignorado pelo Git. Não use credenciais de produção. Configure:
+
+| Variável | Uso |
+|---|---|
+| `POSTGRES_DB` | Banco novo deste projeto; exemplo: `c216_pratica5` |
+| `POSTGRES_USER` | Usuário local deste PostgreSQL |
+| `POSTGRES_PASSWORD` | Senha local, definida por você |
+| `DATABASE_URL` | URL PostgreSQL com driver `postgresql+psycopg` |
+| `API_PORT` | Porta do host para API; padrão 8001 |
+| `DB_PORT` | Porta do override opcional; padrão 5435 |
+
+A URL dentro do Compose segue `postgresql+psycopg://<usuario>:<senha-codificada>@db:5432/<banco>`. Faça percent-encoding de caracteres especiais no usuário/senha. Os valores precisam corresponder às variáveis `POSTGRES_*`.
+
+Compose lê `.env` automaticamente. A aplicação e o Alembic leem `DATABASE_URL` do ambiente do processo; não carregam o arquivo automaticamente fora do Compose. A URL não possui valor padrão com credenciais no código.
+
+## Docker Compose
 
 ```bash
+make up-build
+# equivalente:
+docker compose up --build -d
+docker compose ps -a
+```
+
+A API fica em [http://127.0.0.1:8001](http://127.0.0.1:8001) e o Swagger em [http://127.0.0.1:8001/docs](http://127.0.0.1:8001/docs).
+
+A inicialização segue: PostgreSQL saudável → `migrate` executa `alembic upgrade head` → API. A API só inicia se a migration terminar com sucesso. Um container `migrate` encerrado com código 0 é esperado.
+
+O projeto Compose chama-se `c216-pratica5`, sem nomes globais fixos de containers. O volume novo `pratica5_postgres_data` é dedicado a esta prática; o volume `postgres_data` das práticas anteriores não é reutilizado nem removido.
+
+Antes da primeira execução, confirme que se trata de um banco novo destinado a esta prática. Não aponte a URL de migrations para bancos existentes de outros projetos. Variáveis de inicialização do PostgreSQL não alteram usuários/senhas de um volume já inicializado; não apague o volume para corrigir configuração.
+
+Para consultar e parar somente os serviços deste projeto, preservando os volumes:
+
+```bash
+make logs
+make down
+```
+
+`make clean` também preserva volumes. Nenhum alvo executa remoção de volumes.
+
+## Conflitos de portas e execução local
+
+As portas 8000 e 5432 do host podem continuar ocupadas por outros projetos. A API publica apenas `127.0.0.1:8001:8000`; o PostgreSQL não publica porta por padrão e continua acessível à API em `db:5432`.
+
+Caso 8001 esteja ocupada, altere `API_PORT` no `.env`. Não encerre containers de outros projetos.
+
+Para acessar o PostgreSQL deste projeto pelo host, use o override opcional:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.host.yml up -d db
+```
+
+Ele publica `127.0.0.1:5435:5432`; altere `DB_PORT` se necessário. Essa publicação não é necessária para executar a API ou os testes em Docker.
+
+Para executar a API pelo host:
+
+```powershell
 cd backend
 poetry install --no-root
+# Substitua os placeholders e use a porta definida em DB_PORT.
+$env:DATABASE_URL = "postgresql+psycopg://<usuario>:<senha-codificada>@localhost:5435/<banco>"
+poetry run alembic upgrade head
+poetry run uvicorn app.main:app --host 127.0.0.1 --port 8002
 ```
 
-## Executar backend
+A porta 8002 permite executar a API local junto da API em Docker. Confirme a disponibilidade antes. Não inicie a API local antes de aplicar migrations.
 
-Com Poetry, a partir da pasta `backend`:
+## Migrations
+
+A revisão `0001` cria `tasks` com ID identity, título obrigatório, descrição opcional e `completed` obrigatório com padrão falso. Há uma constraint de título não vazio. O schema é criado pelo Alembic; não há `Base.metadata.create_all`.
+
+Com o ambiente Compose configurado:
 
 ```bash
-poetry run uvicorn main:app --host 0.0.0.0 --port 8000
+make migrate
+make migration-current
+make migration-history
+make migration MESSAGE="descricao_da_alteracao"
 ```
 
-Tambem e possivel executar com Docker Compose a partir da raiz do projeto:
+O último comando gera uma revisão no diretório local usando um bind mount. Revise o arquivo antes de aplicá-lo. Dentro de `backend`, com `DATABASE_URL` exportada, também é possível usar diretamente:
 
 ```bash
-make up
+poetry run alembic upgrade head
+poetry run alembic current
+poetry run alembic history
+poetry run alembic check
+poetry run alembic revision --autogenerate -m "descricao_da_alteracao"
 ```
 
-## API
+O `downgrade` da revisão inicial remove a tabela; ele não faz parte da inicialização ou dos testes automatizados e não deve ser usado em dados que precisam ser preservados.
 
-A Pratica 4 organiza a API com `main.py` apenas inicializando a aplicacao e registrando routers.
-
-Endpoints de sistema:
-
-| Metodo | Rota | Descricao |
-|---|---|---|
-| GET | `/` | Mensagem de funcionamento do backend |
-| GET | `/health` | Status simples da aplicacao |
-
-Recurso `Task`:
-
-| Metodo | Rota | Descricao |
-|---|---|---|
-| GET | `/tasks` | Lista tarefas |
-| GET | `/tasks/{task_id}` | Busca uma tarefa pelo ID |
-| POST | `/tasks` | Cria uma tarefa |
-| PUT | `/tasks/{task_id}` | Substitui uma tarefa |
-| PATCH | `/tasks/{task_id}` | Atualiza parcialmente uma tarefa |
-| DELETE | `/tasks/{task_id}` | Remove uma tarefa |
-
-O parametro de caminho `task_id` identifica a tarefa nas rotas por ID. A listagem aceita o parametro de consulta opcional `completed`, por exemplo `GET /tasks?completed=true`.
-
-As tarefas usam armazenamento temporario em memoria, sem banco de dados, adequado para a pratica.
-
-## Executar testes
-
-A partir da raiz do projeto:
+## Testes
 
 ```bash
 make test
+# equivalente:
+docker compose -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from tests
 ```
 
-Ou diretamente com Poetry:
+Esse ambiente usa o projeto separado `c216-pratica5-tests`, PostgreSQL em tmpfs, banco/usuário `c216_test` e nenhuma porta publicada. A senha fictícia `test-only` é exclusiva desse serviço temporário. O runner confirma o destino, aplica migrations e executa Pytest.
+
+As fixtures recusam URL ausente, outro driver, outro nome de banco/usuário e destino igual ao `DATABASE_URL` da aplicação. Também verificam banco/usuário efetivamente conectados e recusam tabelas preexistentes sem histórico Alembic. Não executam limpeza global, exclusão de banco ou remoção de volumes. Cada teste de integração tem transação externa com rollback e sessões com savepoints, permitindo testar os commits do service.
+
+A cobertura inclui schemas, services, rollback em falhas, proteção do destino, CRUD, filtro, 404/422, semântica PUT/PATCH, migration reproduzível, correspondência ORM/schema, padrão do banco, isolamento e persistência entre sessões. IDs são obtidos das respostas: sequências PostgreSQL não são reiniciadas por rollback.
+
+Somente unitários, sem banco:
 
 ```bash
-cd backend
-poetry run pytest
+make test-unit
+# ou, em backend:
+poetry run pytest tests/unit -v
 ```
 
-Para executar em modo detalhado:
+Para rodar a suíte pelo host, provisione um PostgreSQL novo e exclusivo com banco/usuário `c216_test`, exporte `TEST_DATABASE_URL` para esse destino e execute, em `backend`:
 
 ```bash
-cd backend
+poetry run python -m tests.database
 poetry run pytest -v
 ```
 
-Os testes estao separados em:
+Não use o banco de desenvolvimento como destino de testes. A integração falha explicitamente quando falta a configuração; não é marcada como aprovada ou ignorada.
 
-```text
-backend/tests/unit/
-backend/tests/integration/
-```
-
-Testes unitarios validam modelos Pydantic sem chamadas HTTP. Testes de integracao usam `TestClient` para validar os endpoints.
-
-## Docker
-
-Os comandos Docker disponiveis no `Makefile` sao:
+## Qualidade e CI
 
 ```bash
-make build
-make up
-make down
-make ps
-make logs
-make clean
+make format
+make format-check
+make lint
 ```
+
+Ruff está configurado para Python 3.12. `format` aplica formatação; `format-check` e `lint` verificam sem corrigir.
+
+O GitHub Actions executa em push e pull request, instala o lock com Poetry 2.4.3 e Python 3.12 e verifica formatação, lint, migrations, correspondência ORM/schema e testes contra PostgreSQL 15 exclusivo do job. A credencial fictícia de CI existe apenas durante esse job. O workflow não modifica regras remotas de aprovação ou proteção de branches.
+
+## Endpoints e contrato
+
+| Método | Rota | Resultado |
+|---|---|---|
+| GET | `/` | 200, mensagem original |
+| GET | `/health` | 200, `{"status":"ok"}` |
+| GET | `/tasks` | 200, lista ordenada por ID |
+| GET | `/tasks?completed=true` | 200, filtro de conclusão |
+| GET | `/tasks/{task_id}` | 200 ou 404 |
+| POST | `/tasks` | 201, tarefa criada |
+| PUT | `/tasks/{task_id}` | 200, substituição |
+| PATCH | `/tasks/{task_id}` | 200, atualização parcial |
+| DELETE | `/tasks/{task_id}` | 204 sem corpo |
+
+Tarefas têm `id`, `title`, `description` e `completed`. POST usa `completed=false` por padrão; PUT exige título e conclusão e limpa a descrição omitida; PATCH preserva campos omitidos e permite limpar a descrição com `null`. Título vazio é inválido. Tarefa inexistente retorna `{"detail":"Task not found"}`. Validações retornam 422.
+
+Decisão explícita em relação à Prática 4: PATCH com `title: null` ou `completed: null` retorna 422 e preserva o registro. Anteriormente esses valores passavam pelo schema parcial e causavam erro 500 na reconstrução da tarefa. Os schemas de entrada mantêm seus campos originais.
+
+Outras decisões: SQLAlchemy síncrono, compatível com os endpoints síncronos existentes; volume novo para não aplicar a migration inicial em armazenamento antigo; e runner de testes em Docker para reproduzir Python 3.12 sem depender das portas ocupadas do host.
+
+## Verificar persistência após reiniciar a API
+
+Crie uma tarefa via POST, anote o ID e consulte-a. Depois execute:
+
+```bash
+docker compose restart backend
+```
+
+Aguarde `GET /health` voltar a responder e consulte o mesmo ID. O registro deve permanecer com os mesmos campos. Reinicie somente `backend`; o banco e seu volume permanecem ativos.
 
 ## Prática 6 — Frontend independente
 
