@@ -8,9 +8,11 @@ export default function ItemForm({ onAddItem }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [saving, setSaving] = useState(false);
   const nameInput = useRef(null);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const result = validateItem({ name, description });
     setError(result.error);
@@ -20,10 +22,22 @@ export default function ItemForm({ onAddItem }) {
       return;
     }
 
-    onAddItem(result.item);
-    setName("");
-    setDescription("");
-    nameInput.current.focus();
+    setSaveError("");
+    setSaving(true);
+    try {
+      await onAddItem(result.item);
+      setName("");
+      setDescription("");
+      nameInput.current.focus();
+    } catch (saveException) {
+      setSaveError(
+        saveException.status === 409
+          ? "Já existe um item com esse nome."
+          : saveException.message || "Não foi possível salvar o item.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -66,6 +80,11 @@ export default function ItemForm({ onAddItem }) {
           {error}
         </p>
       )}
+      {saveError && (
+        <p role="alert" className="mt-2 text-sm font-medium text-red-700">
+          {saveError}
+        </p>
+      )}
 
       <label
         htmlFor="item-description"
@@ -85,12 +104,14 @@ export default function ItemForm({ onAddItem }) {
 
       <button
         type="submit"
+        disabled={saving}
+        aria-busy={saving}
         className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-teal-900 px-5 py-3 font-semibold text-white transition-colors hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
       >
         <span aria-hidden="true" className="text-xl leading-none">
           +
         </span>
-        Adicionar
+        {saving ? "Salvando..." : "Adicionar"}
       </button>
     </form>
   );

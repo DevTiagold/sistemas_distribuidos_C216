@@ -1,12 +1,32 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ItemForm from "./components/ItemForm.jsx";
 import ItemList from "./components/ItemList.jsx";
+import { createItem, listItems } from "./services/items.js";
 
 export default function App() {
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  function addItem(values) {
-    const item = { ...values, id: crypto.randomUUID() };
+  useEffect(() => {
+    let active = true;
+    listItems()
+      .then((loadedItems) => {
+        if (active) setItems(loadedItems);
+      })
+      .catch((error) => {
+        if (active) setLoadError(error.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function addItem(values) {
+    const item = await createItem(values);
     setItems((currentItems) => [...currentItems, item]);
   }
 
@@ -59,7 +79,15 @@ export default function App() {
             </p>
             <ItemForm onAddItem={addItem} />
           </section>
-          <ItemList items={items} />
+          <section aria-live="polite">
+            {loading && <p role="status">Carregando itens...</p>}
+            {loadError && (
+              <p role="alert" className="mb-4 text-sm font-medium text-red-700">
+                {loadError}
+              </p>
+            )}
+            <ItemList items={items} />
+          </section>
         </div>
 
         <p className="mt-7 flex items-start gap-2 text-sm leading-6 text-slate-600">
@@ -67,8 +95,8 @@ export default function App() {
             aria-hidden="true"
             className="mt-2 size-2 shrink-0 rounded-full bg-amber-600"
           />
-          Seus itens ficam apenas nesta sessão e serão apagados ao atualizar a
-          página.
+          Seus itens são salvos no backend e permanecem disponíveis ao atualizar
+          a página.
         </p>
       </main>
     </div>

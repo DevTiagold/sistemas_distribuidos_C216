@@ -1,11 +1,25 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.middleware.cors import CORSMiddleware
 
+from app.api.routes.items import router as items_router
 from app.api.routes.system import router as system_router
 from app.api.routes.tasks import router as tasks_router
-from app.core.exceptions import InvalidTaskFieldError, TaskNotFoundError
+from app.core.config import cors_origins_from_environment
+from app.core.exceptions import (
+    InvalidTaskFieldError,
+    ItemNameAlreadyExistsError,
+    TaskNotFoundError,
+)
 
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins_from_environment(),
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 @app.exception_handler(TaskNotFoundError)
@@ -30,5 +44,11 @@ def invalid_task_field(request: Request, exc: InvalidTaskFieldError) -> JSONResp
     )
 
 
+@app.exception_handler(ItemNameAlreadyExistsError)
+def item_name_already_exists(request: Request, exc: ItemNameAlreadyExistsError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": "Item name already exists"})
+
+
 app.include_router(system_router)
 app.include_router(tasks_router)
+app.include_router(items_router)

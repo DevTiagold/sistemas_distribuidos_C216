@@ -22,9 +22,13 @@ def test_migration_installs_expected_schema_and_can_run_again(test_engine):
     assert columns["description"]["nullable"] is True
     assert columns["completed"]["nullable"] is False
     assert "false" in columns["completed"]["default"]
+    item_columns = {column["name"]: column for column in inspector.get_columns("items")}
+    assert set(item_columns) == {"id", "name", "description"}
+    assert item_columns["name"]["nullable"] is False
+    assert item_columns["description"]["nullable"] is True
 
     with test_engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0001"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0002"
         config = alembic_config()
         config.attributes["connection"] = connection
         command.check(config)

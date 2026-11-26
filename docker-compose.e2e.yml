@@ -1,0 +1,58 @@
+name: c216-pratica7-e2e
+
+x-e2e-backend: &e2e-backend
+  image: c216-pratica7-e2e-backend:local
+  build:
+    context: ./backend
+    target: runtime
+  environment:
+    DATABASE_URL: postgresql+psycopg://c216_e2e:test-only@db-e2e:5432/c216_e2e
+    CORS_ORIGINS: http://127.0.0.1:4174,http://localhost:4174
+
+services:
+  db-e2e:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: c216_e2e
+      POSTGRES_USER: c216_e2e
+      POSTGRES_PASSWORD: test-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U c216_e2e -d c216_e2e"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate-e2e:
+    <<: *e2e-backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db-e2e:
+        condition: service_healthy
+    restart: "no"
+
+  backend-e2e:
+    <<: *e2e-backend
+    ports:
+      - "127.0.0.1:${E2E_API_PORT:-8002}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      migrate-e2e:
+        condition: service_completed_successfully
+
+  frontend-e2e:
+    image: c216-pratica7-e2e-frontend:local
+    build:
+      context: ./frontend
+    environment:
+      VITE_API_URL: http://127.0.0.1:${E2E_API_PORT:-8002}
+    ports:
+      - "127.0.0.1:${E2E_FRONTEND_PORT:-4174}:5173"
+    depends_on:
+      backend-e2e:
+        condition: service_healthy

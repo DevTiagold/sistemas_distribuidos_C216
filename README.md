@@ -338,3 +338,70 @@ independente e preservado.
 O Biome ignora dependências, build, cobertura, lockfile e relatórios gerados.
 `frontend/.gitattributes` fixa LF nos arquivos do frontend, inclusive em checkouts
 Windows com `core.autocrlf=true`, mantendo a formatação consistente com o CI.
+
+## Prática 7 — Integração full-stack
+
+A Prática 7 adiciona o recurso independente `items` sem remover ou alterar a API
+aprovada de tarefas da Prática 5.
+
+### API de itens
+
+| Método | Rota | Resultado |
+|---|---|---|
+| GET | `/items/` | Lista itens persistidos |
+| POST | `/items/` | Cria item com HTTP 201 |
+
+Um item possui `id`, `name` e `description`. O nome é obrigatório, normalizado
+com `trim`, limitado a 100 caracteres e protegido por uma restrição `UNIQUE` no
+PostgreSQL. Nomes iguais após a normalização retornam HTTP 409. A comparação é
+exata e sensível a maiúsculas/minúsculas, seguindo a unicidade convencional do
+PostgreSQL. A descrição é opcional e pode ser `null`.
+
+### Cliente e CORS
+
+O frontend usa `fetch` em `frontend/src/services/items.js`. A URL da API é
+configurada por `VITE_API_URL`, com padrão local `http://127.0.0.1:8001`.
+Variáveis `VITE_*` não devem conter credenciais.
+
+O backend usa `CORSMiddleware` com origens explícitas configuradas por
+`CORS_ORIGINS`. As portas locais padrão são 5173 para o Vite e 4173 para o
+preview local. O navegador acessa a API pela porta publicada no host; ele não
+usa nomes internos como `backend` ou `db`.
+
+### Docker
+
+O Compose de desenvolvimento mantém `db`, `migrate` e `backend` e adiciona o
+serviço `frontend`. O volume `pratica5_postgres_data` é preservado. A stack E2E
+em `docker-compose.e2e.yml` usa PostgreSQL efêmero em `tmpfs`, portas 8002/4174
+e um projeto Compose separado.
+
+```bash
+make up-build
+make db-upgrade
+make down
+```
+
+`make clean` executa apenas `down` e não remove volumes.
+
+### Testes e CI
+
+```bash
+make format-check
+make lint
+make test
+npm --prefix frontend run lint
+npm --prefix frontend run format:check
+npm --prefix frontend run check
+npm --prefix frontend run test
+npm --prefix frontend run build
+make e2e
+```
+
+Os testes unitários e de integração do frontend usam `fetch` mockado. Os testes
+Playwright full-stack não usam mocks: executam React, FastAPI e PostgreSQL reais,
+incluindo cadastro, HTTP 409, validação, múltiplos itens e persistência após
+`page.reload()`.
+
+O workflow frontend executa qualidade, Vitest, build e a stack E2E isolada. O
+workflow backend continua executando migrations e testes contra PostgreSQL de
+testes separado. Nenhum workflow depende do banco de desenvolvimento.
