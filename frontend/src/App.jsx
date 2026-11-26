@@ -3,6 +3,7 @@ import EquipmentPage from "./components/EquipmentPage.jsx";
 import ItemForm from "./components/ItemForm.jsx";
 import ItemList from "./components/ItemList.jsx";
 import MaintControlShell from "./components/MaintControlShell.jsx";
+import MaintenancePage from "./components/MaintenancePage.jsx";
 import { createItem, listItems } from "./services/items.js";
 
 const moduleContent = {
@@ -108,6 +109,7 @@ export default function App() {
         </section>
 
         {activeModule === "equipments" && <EquipmentPage />}
+        {activeModule === "maintenance" && <MaintenancePage />}
 
         <section aria-labelledby="items-workspace-title">
           <div className="mb-6 max-w-2xl">
