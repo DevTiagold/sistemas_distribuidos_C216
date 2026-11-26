@@ -1,8 +1,9 @@
 POETRY ?= poetry
 COMPOSE ?= docker compose
 TEST_COMPOSE = $(COMPOSE) -f docker-compose.test.yml
+E2E_COMPOSE = $(COMPOSE) -f docker-compose.e2e.yml
 
-.PHONY: help install format format-check lint test test-unit test-verbose build up up-build down ps logs clean migrate migration migration-current migration-history frontend-install frontend-dev frontend-lint frontend-format frontend-check frontend-test frontend-test-e2e frontend-build check-all
+.PHONY: help install format format-check lint test test-unit test-verbose build up up-build down ps logs clean migrate db-upgrade migration migration-current migration-history frontend-install frontend-dev frontend-lint frontend-format frontend-check frontend-test frontend-test-e2e frontend-build e2e-up e2e-down e2e check-all
 
 help:
 	@echo "Comandos disponíveis:"
@@ -21,6 +22,7 @@ help:
 	@echo "  make test-unit - Executa os testes unitarios do backend"
 	@echo "  make up-build - Constroi e sobe os servicos"
 	@echo "  make migrate  - Aplica as migrations"
+	@echo "  make db-upgrade - Alias para migrate"
 	@echo "  make migration MESSAGE=descricao - Cria uma migration"
 	@echo "  make migration-current - Mostra a migration atual"
 	@echo "  make migration-history - Mostra o historico de migrations"
@@ -32,6 +34,8 @@ help:
 	@echo "  make frontend-test - Executa testes unitarios e de integracao"
 	@echo "  make frontend-test-e2e - Compila e executa os testes Chromium"
 	@echo "  make frontend-build - Compila o frontend para producao"
+	@echo "  make e2e-up/e2e-down - Controla a stack E2E isolada"
+	@echo "  make e2e - Executa os testes E2E full-stack"
 	@echo "  make check-all - Verifica frontend e backend"
 
 install:
@@ -111,6 +115,8 @@ check-all:
 migrate:
 	$(COMPOSE) run --rm migrate
 
+db-upgrade: migrate
+
 migration:
 	$(COMPOSE) run --rm --volume "$(CURDIR)/backend/alembic:/app/alembic" migrate alembic revision --autogenerate -m "$(MESSAGE)"
 
@@ -119,3 +125,13 @@ migration-current:
 
 migration-history:
 	$(COMPOSE) run --rm migrate alembic history
+
+e2e-up:
+	$(E2E_COMPOSE) up --build -d
+
+e2e-down:
+	$(E2E_COMPOSE) down
+
+e2e: e2e-up
+	npm --prefix frontend run test:e2e
+	$(MAKE) e2e-down
