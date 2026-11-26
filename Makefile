@@ -98,8 +98,7 @@ frontend-test:
 	npm --prefix frontend run test
 
 frontend-test-e2e:
-	npm --prefix frontend run build
-	npm --prefix frontend run test:e2e
+	$(MAKE) e2e
 
 frontend-build:
 	npm --prefix frontend run build
@@ -110,7 +109,7 @@ check-all:
 	$(MAKE) frontend-check
 	$(MAKE) frontend-test
 	$(MAKE) test
-	$(MAKE) frontend-test-e2e
+	$(MAKE) e2e
 
 migrate:
 	$(COMPOSE) run --rm migrate
@@ -133,5 +132,5 @@ e2e-down:
 	$(E2E_COMPOSE) down
 
 e2e: e2e-up
-	npm --prefix frontend run test:e2e
+	npm --prefix frontend run test:e2e:fullstack
 	$(MAKE) e2e-down

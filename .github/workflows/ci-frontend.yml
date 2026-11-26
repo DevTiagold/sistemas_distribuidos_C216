@@ -2,7 +2,7 @@ name: Frontend CI
 
 on:
   push:
-    branches: [aulas, pratica-6]
+    branches: [aulas, pratica-6, pratica-7]
   pull_request:
     branches: [aulas]
   workflow_dispatch:
@@ -52,8 +52,17 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run end-to-end tests
-        run: npm run test:e2e
+      - name: Start isolated full-stack E2E
+        working-directory: .
+        run: docker compose -f docker-compose.e2e.yml up --build -d
+
+      - name: Run full-stack end-to-end tests
+        run: npm run test:e2e:fullstack
+
+      - name: Stop isolated full-stack E2E
+        if: always()
+        working-directory: .
+        run: docker compose -f docker-compose.e2e.yml down
 
       - name: Upload Playwright failure report
         if: failure()
