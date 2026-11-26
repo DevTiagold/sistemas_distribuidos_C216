@@ -10,3 +10,11 @@ class InvalidTaskFieldError(Exception):
 
 class ItemNameAlreadyExistsError(Exception):
     """An item with the normalized name already exists."""
+
+
+class EquipmentNotFoundError(Exception):
+    """The requested equipment does not exist."""
+
+
+class EquipmentCodeAlreadyExistsError(Exception):
+    """An equipment code already exists after normalization."""

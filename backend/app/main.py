@@ -2,11 +2,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 
+from app.api.routes.equipments import router as equipments_router
 from app.api.routes.items import router as items_router
 from app.api.routes.system import router as system_router
 from app.api.routes.tasks import router as tasks_router
 from app.core.config import cors_origins_from_environment
 from app.core.exceptions import (
+    EquipmentCodeAlreadyExistsError,
+    EquipmentNotFoundError,
     InvalidTaskFieldError,
     ItemNameAlreadyExistsError,
     TaskNotFoundError,
@@ -17,7 +20,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins_from_environment(),
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
 )
 
@@ -49,6 +52,19 @@ def item_name_already_exists(request: Request, exc: ItemNameAlreadyExistsError) 
     return JSONResponse(status_code=409, content={"detail": "Item name already exists"})
 
 
+@app.exception_handler(EquipmentNotFoundError)
+def equipment_not_found(request: Request, exc: EquipmentNotFoundError) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": "Equipment not found"})
+
+
+@app.exception_handler(EquipmentCodeAlreadyExistsError)
+def equipment_code_already_exists(
+    request: Request, exc: EquipmentCodeAlreadyExistsError
+) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": "Equipment code already exists"})
+
+
 app.include_router(system_router)
 app.include_router(tasks_router)
 app.include_router(items_router)
+app.include_router(equipments_router)

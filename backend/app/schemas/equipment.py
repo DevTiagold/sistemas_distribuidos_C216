@@ -30,6 +30,10 @@ class EquipmentCreate(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
+class EquipmentUpdate(EquipmentCreate):
+    pass
+
+
 class EquipmentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
