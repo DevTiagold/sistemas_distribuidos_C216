@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import EquipmentPage from "./components/EquipmentPage.jsx";
 import ItemForm from "./components/ItemForm.jsx";
 import ItemList from "./components/ItemList.jsx";
 import MaintControlShell from "./components/MaintControlShell.jsx";
@@ -12,8 +13,7 @@ const moduleContent = {
   },
   equipments: {
     title: "Equipamentos",
-    description:
-      "O cadastro e a consulta de equipamentos serão conectados à API no próximo módulo.",
+    description: "Cadastre e consulte os equipamentos da operação.",
   },
   maintenance: {
     title: "Ordens de manutenção",
@@ -106,6 +106,8 @@ export default function App() {
             {currentModule.description}
           </p>
         </section>
+
+        {activeModule === "equipments" && <EquipmentPage />}
 
         <section aria-labelledby="items-workspace-title">
           <div className="mb-6 max-w-2xl">
