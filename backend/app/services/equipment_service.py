@@ -3,7 +3,11 @@ from contextlib import contextmanager
 
 from sqlalchemy.exc import IntegrityError
 
-from app.core.exceptions import EquipmentCodeAlreadyExistsError, EquipmentNotFoundError
+from app.core.exceptions import (
+    EquipmentCodeAlreadyExistsError,
+    EquipmentHasMaintenanceHistoryError,
+    EquipmentNotFoundError,
+)
 from app.models.equipment import Equipment
 from app.repositories.equipment_repository import EquipmentRepository
 from app.schemas.equipment import EquipmentCreate, EquipmentUpdate
@@ -51,7 +55,10 @@ class EquipmentService:
 
     def delete(self, equipment_id: int) -> None:
         with self._transaction():
-            self.repository.delete(self.get(equipment_id))
+            equipment = self.get(equipment_id)
+            if self.repository.has_maintenance_orders(equipment_id):
+                raise EquipmentHasMaintenanceHistoryError
+            self.repository.delete(equipment)
 
     @staticmethod
     def _raise_code_conflict(exc: IntegrityError) -> None:

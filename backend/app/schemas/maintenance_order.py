@@ -21,6 +21,20 @@ class MaintenanceOrderCreate(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
+class MaintenanceOrderUpdate(BaseModel):
+    maintenance_type: MaintenanceType | None = None
+    priority: Priority | None = None
+    status: MaintenanceStatus | None = None
+    problem_description: str | None = Field(default=None, min_length=1, max_length=2000)
+    assigned_to: str | None = Field(default=None, max_length=120)
+    resolution_description: str | None = Field(default=None, max_length=4000)
+
+    @field_validator("problem_description", "assigned_to", "resolution_description", mode="before")
+    @classmethod
+    def trim_text_fields(cls, value: str | None) -> str | None:
+        return value.strip() if isinstance(value, str) else value
+
+
 class MaintenanceOrderRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
