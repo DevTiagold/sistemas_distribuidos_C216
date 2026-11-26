@@ -1,9 +1,13 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import CheckConstraint, DateTime, Identity, Index, Integer, Text, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
+
+if TYPE_CHECKING:
+    from app.models.maintenance_order import MaintenanceOrder
 
 
 class Equipment(Base):
@@ -39,4 +43,7 @@ class Equipment(Base):
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    maintenance_orders: Mapped[list["MaintenanceOrder"]] = relationship(
+        back_populates="equipment", passive_deletes=True
     )

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from alembic import command
 from app.models.equipment import Equipment
+from app.models.maintenance_order import MaintenanceOrder
 from app.models.task import Task
 from app.repositories.task_repository import TaskRepository
 from app.schemas.task import TaskCreate
@@ -42,9 +43,27 @@ def test_migration_installs_expected_schema_and_can_run_again(test_engine):
     assert equipment_columns["code"]["nullable"] is False
     assert equipment_columns["operational_status"]["default"] == "'operational'::text"
     assert equipment_columns["created_at"]["nullable"] is False
+    order_columns = {
+        column["name"]: column for column in inspector.get_columns("maintenance_orders")
+    }
+    assert set(order_columns) == {
+        "id",
+        "equipment_id",
+        "maintenance_type",
+        "priority",
+        "status",
+        "problem_description",
+        "assigned_to",
+        "resolution_description",
+        "opened_at",
+        "completed_at",
+    }
+    assert order_columns["equipment_id"]["nullable"] is False
+    assert order_columns["status"]["default"] == "'open'::text"
+    assert order_columns["opened_at"]["nullable"] is False
 
     with test_engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
         config = alembic_config()
         config.attributes["connection"] = connection
         command.check(config)
@@ -85,3 +104,21 @@ def test_equipment_persists_default_status(db_session):
     db_session.flush()
 
     assert equipment.operational_status == "operational"
+
+
+def test_maintenance_order_links_to_equipment(db_session):
+    equipment = Equipment(code="EQ-ORDER", name="Servidor", category="Informática")
+    db_session.add(equipment)
+    db_session.flush()
+    order = MaintenanceOrder(
+        equipment_id=equipment.id,
+        maintenance_type="corrective",
+        priority="high",
+        problem_description="Falha de rede",
+    )
+    db_session.add(order)
+    db_session.flush()
+
+    assert order.equipment is equipment
+    assert order.status == "open"
+    assert order.opened_at is not None

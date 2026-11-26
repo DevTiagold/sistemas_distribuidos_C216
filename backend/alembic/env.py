@@ -3,7 +3,12 @@ from sqlalchemy import create_engine, pool
 from alembic import context
 from app.core.config import database_url_from_environment
 from app.database.base import Base
-from app.models import Equipment, Item, Task  # noqa: F401 -- registra os modelos no metadata
+from app.models import (  # noqa: F401 -- registra os modelos no metadata
+    Equipment,
+    Item,
+    MaintenanceOrder,
+    Task,
+)
 
 config = context.config
 target_metadata = Base.metadata
