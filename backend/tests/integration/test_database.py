@@ -3,6 +3,7 @@ from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import Session
 
 from alembic import command
+from app.models.equipment import Equipment
 from app.models.task import Task
 from app.repositories.task_repository import TaskRepository
 from app.schemas.task import TaskCreate
@@ -26,9 +27,24 @@ def test_migration_installs_expected_schema_and_can_run_again(test_engine):
     assert set(item_columns) == {"id", "name", "description"}
     assert item_columns["name"]["nullable"] is False
     assert item_columns["description"]["nullable"] is True
+    equipment_columns = {column["name"]: column for column in inspector.get_columns("equipments")}
+    assert set(equipment_columns) == {
+        "id",
+        "code",
+        "name",
+        "category",
+        "manufacturer",
+        "model",
+        "sector",
+        "operational_status",
+        "created_at",
+    }
+    assert equipment_columns["code"]["nullable"] is False
+    assert equipment_columns["operational_status"]["default"] == "'operational'::text"
+    assert equipment_columns["created_at"]["nullable"] is False
 
     with test_engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0002"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
         config = alembic_config()
         config.attributes["connection"] = connection
         command.check(config)
@@ -61,3 +77,11 @@ def test_database_default_completed_is_false(db_session):
         {"title": "Default do PostgreSQL"},
     ).one()
     assert row.completed is False
+
+
+def test_equipment_persists_default_status(db_session):
+    equipment = Equipment(code="EQ-001", name="Servidor", category="Informática")
+    db_session.add(equipment)
+    db_session.flush()
+
+    assert equipment.operational_status == "operational"
