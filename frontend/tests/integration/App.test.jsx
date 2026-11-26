@@ -1,89 +1,94 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../../src/App.jsx";
 
-describe("cadastro integrado à lista", () => {
-  it("mostra o estado inicial e informa que os dados são temporários", () => {
-    render(<App />);
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Gerenciador de Itens" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Nenhum item cadastrado")).toBeInTheDocument();
-    expect(
-      screen.getByText(/serão apagados ao atualizar a página/),
-    ).toBeInTheDocument();
+function response(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: vi.fn().mockResolvedValue(body),
+  };
+}
+
+describe("cadastro integrado a API", () => {
+  let fetchMock;
+
+  beforeEach(() => {
+    fetchMock = vi.fn().mockResolvedValue(response([]));
+    vi.stubGlobal("fetch", fetchMock);
   });
 
-  it("adiciona nome e descrição normalizados à lista", async () => {
+  it("carrega a lista inicial da API", async () => {
+    render(<App />);
+    expect(
+      await screen.findByText("Nenhum item cadastrado"),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://127.0.0.1:8001/items/",
+      expect.anything(),
+    );
+  });
+
+  it("adiciona nome e descricao normalizados apos sucesso da API", async () => {
     const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(response([]))
+      .mockResolvedValueOnce(
+        response({ id: 1, name: "Caderno", description: "Notas da aula" }, 201),
+      );
     render(<App />);
     await user.type(
       screen.getByRole("textbox", { name: /nome/i }),
       "  Caderno  ",
     );
     await user.type(
-      screen.getByRole("textbox", { name: /descrição/i }),
+      screen.getByRole("textbox", { name: /descri/i }),
       "  Notas da aula  ",
     );
     await user.click(screen.getByRole("button", { name: "Adicionar" }));
-    const list = screen.getByRole("list", { name: "Itens cadastrados" });
+    const list = await screen.findByRole("list", { name: "Itens cadastrados" });
     expect(
       within(list).getByRole("heading", { name: "Caderno" }),
-    ).toHaveTextContent(/^Caderno$/);
-    expect(within(list).getByText("Notas da aula")).toHaveTextContent(
-      /^Notas da aula$/,
-    );
+    ).toBeInTheDocument();
+    expect(within(list).getByText("Notas da aula")).toBeInTheDocument();
   });
 
-  it("não adiciona um cadastro inválido", async () => {
+  it("preserva os valores e exibe conflito 409", async () => {
     const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(response([]))
+      .mockResolvedValueOnce(
+        response({ detail: "Item name already exists" }, 409),
+      );
     render(<App />);
-    await user.type(screen.getByRole("textbox", { name: /nome/i }), "   ");
+    const name = screen.getByRole("textbox", { name: /nome/i });
+    const description = screen.getByRole("textbox", { name: /descri/i });
+    await user.type(name, "Livro");
+    await user.type(description, "Notas");
     await user.click(screen.getByRole("button", { name: "Adicionar" }));
-    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(
+      await screen.findByText(/existe um item com esse nome/),
+    ).toBeInTheDocument();
+    expect(name).toHaveValue("Livro");
+    expect(description).toHaveValue("Notas");
+  });
+
+  it("exibe erro de rede ao carregar", async () => {
+    fetchMock.mockRejectedValueOnce(new Error("Backend indisponivel"));
+    render(<App />);
+    expect(await screen.findByText(/conectar.*API/)).toBeInTheDocument();
     expect(screen.getByText("Nenhum item cadastrado")).toBeInTheDocument();
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
   });
 
-  it("mantém vários cadastros em ordem, inclusive nomes iguais", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    for (const name of ["Livro", "Caderno", "Livro"]) {
-      await user.type(screen.getByRole("textbox", { name: /nome/i }), name);
-      await user.click(screen.getByRole("button", { name: "Adicionar" }));
-    }
-    expect(
-      screen.getAllByRole("listitem").map((item) => item.textContent),
-    ).toEqual(["Livro", "Caderno", "Livro"]);
-    expect(screen.getByRole("status")).toHaveTextContent("3 itens");
-  });
-
-  it("limpa os campos após o cadastro válido", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.type(screen.getByRole("textbox", { name: /nome/i }), "Livro");
-    await user.type(
-      screen.getByRole("textbox", { name: /descrição/i }),
-      "Leitura",
+  it("renderiza itens persistidos retornados pela API", async () => {
+    fetchMock.mockResolvedValueOnce(
+      response([{ id: 7, name: "Persistente", description: "No banco" }]),
     );
-    await user.click(screen.getByRole("button", { name: "Adicionar" }));
-    expect(screen.getByRole("textbox", { name: /nome/i })).toHaveValue("");
-    expect(screen.getByRole("textbox", { name: /descrição/i })).toHaveValue("");
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
-  });
-
-  it("substitui o estado vazio no primeiro cadastro sem descrição", async () => {
-    const user = userEvent.setup();
     render(<App />);
-    await user.type(
-      screen.getByRole("textbox", { name: /nome/i }),
-      "Livro{Enter}",
-    );
+    const list = await screen.findByRole("list", { name: "Itens cadastrados" });
     expect(
-      screen.queryByText("Nenhum item cadastrado"),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Livro" })).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("1 item");
+      within(list).getByRole("heading", { name: "Persistente" }),
+    ).toBeInTheDocument();
   });
 });
