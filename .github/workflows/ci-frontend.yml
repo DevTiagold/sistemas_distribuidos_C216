@@ -2,9 +2,9 @@ name: Frontend CI
 
 on:
   push:
-    branches: [aulas, pratica-6, pratica-7]
+    branches: [main, aulas, pratica-6, pratica-7, projeto-final]
   pull_request:
-    branches: [aulas]
+    branches: [main, aulas]
   workflow_dispatch:
 
 permissions:
