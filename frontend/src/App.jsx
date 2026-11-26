@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DashboardPage from "./components/DashboardPage.jsx";
 import EquipmentPage from "./components/EquipmentPage.jsx";
 import HistoryPage from "./components/HistoryPage.jsx";
 import ItemForm from "./components/ItemForm.jsx";
@@ -78,23 +79,6 @@ export default function App() {
             Uma base para cadastrar equipamentos, acompanhar intervenções e
             registrar soluções de manutenção.
           </p>
-          <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              "Equipamentos",
-              "Ordens abertas",
-              "Em andamento",
-              "Concluídas",
-            ].map((label) => (
-              <div key={label} className="rounded-2xl bg-slate-100 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  {label}
-                </p>
-                <p className="mt-2 text-sm font-medium text-slate-700">
-                  Disponível após integração da API
-                </p>
-              </div>
-            ))}
-          </div>
         </section>
 
         <section
@@ -109,6 +93,7 @@ export default function App() {
           </p>
         </section>
 
+        {activeModule === "dashboard" && <DashboardPage />}
         {activeModule === "equipments" && <EquipmentPage />}
         {activeModule === "maintenance" && <MaintenancePage />}
         {activeModule === "history" && <HistoryPage />}
