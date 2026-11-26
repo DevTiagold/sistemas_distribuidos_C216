@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import EquipmentPage from "./components/EquipmentPage.jsx";
+import HistoryPage from "./components/HistoryPage.jsx";
 import ItemForm from "./components/ItemForm.jsx";
 import ItemList from "./components/ItemList.jsx";
 import MaintControlShell from "./components/MaintControlShell.jsx";
@@ -110,6 +111,7 @@ export default function App() {
 
         {activeModule === "equipments" && <EquipmentPage />}
         {activeModule === "maintenance" && <MaintenancePage />}
+        {activeModule === "history" && <HistoryPage />}
 
         <section aria-labelledby="items-workspace-title">
           <div className="mb-6 max-w-2xl">
