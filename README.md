@@ -188,6 +188,25 @@ Validacao atual do projeto: 99 testes backend, 36 testes frontend e 10 testes E2
 6. Consulte a intervencao em **Historico**.
 7. Recarregue a pagina para confirmar a persistencia.
 
-## Video demonstrativo
+## Vídeo demonstrativo — Projeto Final C216
 
-Link a ser fornecido pelo aluno. Nenhum link foi inventado neste repositorio.
+O vídeo apresenta o MaintControl, uma aplicação full-stack para gerenciamento de equipamentos e ordens de manutenção.
+
+Durante a demonstração são apresentados:
+
+- Objetivo e funcionalidades da aplicação.
+- Arquitetura React, FastAPI e PostgreSQL.
+- Organização do código em camadas.
+- Inicialização dos serviços com Docker Compose.
+- CRUD de equipamentos.
+- Abertura e acompanhamento de manutenções.
+- Regras de negócio e validações.
+- Histórico das intervenções.
+- Persistência das informações no PostgreSQL.
+- Testes com Pytest, Vitest e Playwright.
+- Integração contínua com GitHub Actions.
+- Histórico incremental de commits.
+
+### Assistir à apresentação
+
+[Assistir ao vídeo demonstrativo do MaintControl](https://drive.google.com/file/d/16ISwPd_Q02H8iEj7vFIWB5lnf9ffnhHe/view?usp=sharing)
