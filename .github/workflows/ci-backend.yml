@@ -1,0 +1,61 @@
+name: Backend CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: c216_test
+          POSTGRES_USER: c216_test
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U c216_test -d c216_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+
+    env:
+      # Credencial ficticia, exclusiva do service efemero deste job.
+      TEST_DATABASE_URL: postgresql+psycopg://c216_test:ci-only@localhost:5432/c216_test
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        run: pipx install poetry==2.4.3
+
+      - name: Install dependencies
+        run: poetry install --no-root --no-interaction
+
+      - name: Check formatting
+        run: poetry run ruff format --check .
+
+      - name: Lint
+        run: poetry run ruff check .
+
+      - name: Apply test migrations (guarded destination)
+        run: poetry run python -m tests.database
+
+      - name: Check migrations match ORM
+        run: DATABASE_URL="$TEST_DATABASE_URL" poetry run alembic check
+
+      - name: Run tests
+        run: poetry run pytest -v
