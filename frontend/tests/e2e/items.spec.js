@@ -8,6 +8,9 @@ function uniqueName(prefix) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Laboratório de itens (compatibilidade)" })
+    .click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Gerenciador de Itens" }),
   ).toBeVisible();
@@ -62,6 +65,9 @@ test("preserva o item depois de recarregar a pagina", async ({ page }) => {
   await page.getByRole("button", { name: "Adicionar" }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await page.reload();
+  await page
+    .getByRole("button", { name: "Laboratório de itens (compatibilidade)" })
+    .click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 });
 

@@ -45,7 +45,7 @@ function OrderForm({ equipment, onSaved }) {
       setForm(emptyForm);
       onSaved(saved);
     } catch (exception) {
-      setError(exception.message || "NÃ£o foi possÃ­vel abrir a ordem.");
+      setError(exception.message || "Não foi possível abrir a ordem.");
     } finally {
       setSaving(false);
     }
@@ -92,16 +92,16 @@ function OrderForm({ equipment, onSaved }) {
             disabled={saving}
           >
             <option value="low">Baixa</option>
-            <option value="medium">MÃ©dia</option>
+            <option value="medium">Média</option>
             <option value="high">Alta</option>
-            <option value="critical">CrÃ­tica</option>
+            <option value="critical">Crítica</option>
           </select>
         </label>
       </div>
       <label className="block text-sm font-semibold">
-        ResponsÃ¡vel
+        Responsável
         <input
-          aria-label="ResponsÃ¡vel pela ordem"
+          aria-label="Responsável pela ordem"
           className={`${fieldClass} mt-1.5`}
           value={form.assigned_to}
           onChange={(event) => change("assigned_to", event.target.value)}
@@ -111,7 +111,7 @@ function OrderForm({ equipment, onSaved }) {
       <label className="block text-sm font-semibold">
         Problema *
         <textarea
-          aria-label="DescriÃ§Ã£o do problema"
+          aria-label="Descrição do problema"
           className={`${fieldClass} mt-1.5 min-h-24`}
           value={form.problem_description}
           onChange={(event) =>
@@ -146,7 +146,7 @@ function OrderCard({ order, equipment, onUpdated }) {
     const resolution_description =
       status === "completed"
         ? window.prompt(
-            "Descreva a soluÃ§Ã£o aplicada:",
+            "Descreva a solução aplicada:",
             order.resolution_description || "",
           )
         : undefined;
@@ -170,15 +170,15 @@ function OrderCard({ order, equipment, onUpdated }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
-            Ordem #{order.id} Â·{" "}
+            Ordem #{order.id} ·{" "}
             {equipmentName?.code || `Equipamento ${order.equipment_id}`}
           </p>
           <h4 className="mt-1 font-semibold text-slate-950">
             {order.problem_description}
           </h4>
           <p className="mt-1 text-sm text-slate-600">
-            {order.maintenance_type} Â· prioridade {order.priority}
-            {order.assigned_to ? ` Â· ${order.assigned_to}` : ""}
+            {order.maintenance_type} · prioridade {order.priority}
+            {order.assigned_to ? ` · ${order.assigned_to}` : ""}
           </p>
         </div>
         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
@@ -301,7 +301,7 @@ export default function MaintenancePage() {
                 <option value="">Todos os status</option>
                 <option value="open">Abertas</option>
                 <option value="in_progress">Em andamento</option>
-                <option value="completed">ConcluÃ­das</option>
+                <option value="completed">Concluídas</option>
                 <option value="cancelled">Canceladas</option>
               </select>
               <select
@@ -312,9 +312,9 @@ export default function MaintenancePage() {
               >
                 <option value="">Todas prioridades</option>
                 <option value="low">Baixa</option>
-                <option value="medium">MÃ©dia</option>
+                <option value="medium">Média</option>
                 <option value="high">Alta</option>
-                <option value="critical">CrÃ­tica</option>
+                <option value="critical">Crítica</option>
               </select>
             </div>
           </div>

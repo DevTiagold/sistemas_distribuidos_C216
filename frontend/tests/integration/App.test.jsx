@@ -25,7 +25,16 @@ describe("cadastro integrado a API", () => {
   });
 
   it("carrega a lista inicial da API", async () => {
+    const user = userEvent.setup();
     render(<App />);
+    expect(
+      screen.queryByRole("heading", { name: "Gerenciador de Itens" }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: "Laboratório de itens (compatibilidade)",
+      }),
+    );
     expect(
       await screen.findByText("Nenhum item cadastrado"),
     ).toBeInTheDocument();
@@ -49,6 +58,11 @@ describe("cadastro integrado a API", () => {
       return Promise.resolve(response([]));
     });
     render(<App />);
+    await user.click(
+      screen.getByRole("button", {
+        name: "Laboratório de itens (compatibilidade)",
+      }),
+    );
     await user.type(
       screen.getByRole("textbox", { name: /nome/i }),
       "  Caderno  ",
@@ -76,6 +90,11 @@ describe("cadastro integrado a API", () => {
       return Promise.resolve(response([]));
     });
     render(<App />);
+    await user.click(
+      screen.getByRole("button", {
+        name: "Laboratório de itens (compatibilidade)",
+      }),
+    );
     const name = screen.getByRole("textbox", { name: /nome/i });
     const description = screen.getByRole("textbox", { name: /descri/i });
     await user.type(name, "Livro");
@@ -89,6 +108,7 @@ describe("cadastro integrado a API", () => {
   });
 
   it("exibe erro de rede ao carregar", async () => {
+    const user = userEvent.setup();
     fetchMock.mockImplementation((url) => {
       if (url.endsWith("/items/")) {
         return Promise.reject(new Error("Backend indisponivel"));
@@ -96,11 +116,17 @@ describe("cadastro integrado a API", () => {
       return Promise.resolve(response([]));
     });
     render(<App />);
+    await user.click(
+      screen.getByRole("button", {
+        name: "Laboratório de itens (compatibilidade)",
+      }),
+    );
     expect(await screen.findByText(/conectar.*API/)).toBeInTheDocument();
     expect(screen.getByText("Nenhum item cadastrado")).toBeInTheDocument();
   });
 
   it("renderiza itens persistidos retornados pela API", async () => {
+    const user = userEvent.setup();
     fetchMock.mockImplementation((url) => {
       if (url.endsWith("/items/")) {
         return Promise.resolve(
@@ -110,6 +136,11 @@ describe("cadastro integrado a API", () => {
       return Promise.resolve(response([]));
     });
     render(<App />);
+    await user.click(
+      screen.getByRole("button", {
+        name: "Laboratório de itens (compatibilidade)",
+      }),
+    );
     const list = await screen.findByRole("list", { name: "Itens cadastrados" });
     expect(
       within(list).getByRole("heading", { name: "Persistente" }),

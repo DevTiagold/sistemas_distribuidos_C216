@@ -27,10 +27,10 @@ export default function HistoryPage() {
           id="history-page-title"
           className="text-2xl font-semibold text-slate-950"
         >
-          HistÃ³rico de manutenÃ§Ãµes
+          Histórico de manutenções
         </h3>
         <p className="mt-1 text-sm text-slate-600">
-          Consulte as intervenÃ§Ãµes encerradas e as soluÃ§Ãµes registradas.
+          Consulte as intervenções encerradas e as soluções registradas.
         </p>
       </div>
       {error && (
@@ -40,7 +40,7 @@ export default function HistoryPage() {
       )}
       {orders.length === 0 ? (
         <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-600">
-          Nenhuma intervenÃ§Ã£o encerrada.
+          Nenhuma intervenção encerrada.
         </p>
       ) : (
         <ul className="space-y-3">
@@ -68,7 +68,7 @@ export default function HistoryPage() {
                 </div>
                 {order.resolution_description && (
                   <p className="mt-3 text-sm leading-6 text-slate-600">
-                    SoluÃ§Ã£o: {order.resolution_description}
+                    Solução: {order.resolution_description}
                   </p>
                 )}
               </li>

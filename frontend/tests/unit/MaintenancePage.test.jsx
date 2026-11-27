@@ -53,7 +53,7 @@ describe("MaintenancePage", () => {
       "1",
     );
     await user.type(
-      screen.getByRole("textbox", { name: "DescriÃ§Ã£o do problema" }),
+      screen.getByRole("textbox", { name: "Descrição do problema" }),
       "Falha de rede",
     );
     await user.click(screen.getByRole("button", { name: "Abrir ordem" }));

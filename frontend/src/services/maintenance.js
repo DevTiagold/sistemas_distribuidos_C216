@@ -19,7 +19,7 @@ async function request(path, options = {}) {
     });
   } catch (error) {
     const networkError = new Error(
-      "NÃ£o foi possÃ­vel conectar Ã  API. Verifique se o backend estÃ¡ disponÃ­vel.",
+      "Não foi possível conectar à API. Verifique se o backend está disponível.",
     );
     networkError.code = "NETWORK_ERROR";
     networkError.cause = error;
@@ -30,7 +30,7 @@ async function request(path, options = {}) {
   try {
     body = await response.json();
   } catch {
-    // Respostas sem corpo ainda podem ser vÃ¡lidas.
+    // Respostas sem corpo ainda podem ser válidas.
   }
 
   if (!response.ok) {
